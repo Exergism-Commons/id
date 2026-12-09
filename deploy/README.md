@@ -43,6 +43,34 @@ The bootstrap script:
 
 No Go toolchain, local compilation or build-time swap is required on the Droplet. A 512 MB VPS is therefore sufficient for the intended runtime.
 
+## Public TLS policy (ADR-PQC-01)
+
+Caddy terminates public TLS; the resolver remains HTTP on loopback. Fresh provisioning requires a stable Caddy 2.10.0 or later from the official package source. Upstream default TLS negotiation is intentional: supported clients can negotiate the RFC 10024 hybrid X25519MLKEM768 group; classical clients retain access to persistent identifiers. Do not pin a static curve list or globally disable TLS compatibility. Newer upstream groups can be adopted through reviewed Caddy upgrades.
+
+This policy protects only sessions that actually negotiate hybrid key agreement. It does not make classical sessions or classical certificate signatures post-quantum secure. No changes to identifier representations, runtime manifests or SHA-256 integrity are required.
+
+For an existing installation, use a separately reviewed Caddy upgrade/configuration maintenance operation (not the resolver bootstrap or routine agent update). Confirm the installed Caddy build and test hybrid TLS 1.3 negotiation with a supported client, as well as a classical client and HTML/Turtle responses, before declaring the migration successful. Preserve certificate validation. Retain the previous reviewed package/configuration for rollback; document any temporary loss of hybrid availability. Private attestation endpoints follow a different policy: hybrid key agreement is mandatory and must fail closed.
+
+### Local verification of the public TLS policy
+
+With Go 1.27 or later and Caddy 2.10 or later installed, run the ordinary resolver tests and the opt-in loopback integration fixture:
+
+```sh
+go test ./...
+go vet ./...
+bash -n deploy/setup-digitalocean.sh
+caddy adapt --config deploy/Caddyfile --adapter caddyfile
+go test -tags pqc_integration -count=20 -v ./deploy -run TestPublicTLSHybridAndClassical
+```
+
+The fixture checks the actual TLS 1.3 key agreement group and certificate validation using an ephemeral local certificate and Caddy configuration. It does not contact the public production service. A failed handshake is a failed test, not a reason to disable certificate validation.
+
+For local build verification, compile the unchanged resolver for Linux amd64 and arm64 with VCS stamping enabled, following the release workflow's build flags. Inspect each binary with `go version -m`. A candidate built from a modified tree must retain its base revision and `vcs.modified=true`; do not present it as a clean release artifact. Build and verify the actual reviewed commit again before publication.
+
+Local candidate evidence (Go 1.27.1, Caddy 2.10.2, 20 samples per group): all 40 handshakes succeeded. Median elapsed time was 2.063 ms for X25519MLKEM768 and 1.453 ms for X25519 (p95 3.774 and 2.654 ms). These are loopback fixture measurements, not public-service performance guarantees. Unstripped local verification builds completed for amd64 in 30.736 s (9,744,581 bytes; job peak memory 339,447,808 bytes) and arm64 in 28.955 s (8,998,747 bytes; job peak memory 340,733,952 bytes). Both retained the base revision `5d1e8e8a4733e5d11188a84dc836a5b5c2209a75` and the modified-tree marker. Peak job memory is not service runtime memory.
+
+The candidate is not a production deployment. Private receiver interoperability and the deployment-agent production gates are tracked separately; no remote attestation endpoint should be enabled solely on the strength of the public resolver tests.
+
 ## Handoff to deployment-attestation
 
 The resolver release channel is already compatible with `Exergism-Commons/deployment-attestation`: `runtime-main` publishes a `DEPLOYMENT_MANIFEST.json` with repository `Exergism-Commons/id`, the exact source commit, and architecture-keyed runtime SHA-256 values.
