@@ -145,7 +145,14 @@ curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt \
   -o /etc/apt/sources.list.d/caddy-stable.list
 apt-get update
 apt-get install -y caddy
-caddy version
+caddy_version="$(caddy version)"
+printf '%s\n' "$caddy_version"
+# Caddy 2.10 introduced X25519MLKEM768 in its default TLS policy.
+# Require a stable supported build; keep future upstream defaults enabled.
+[[ "$caddy_version" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)([[:space:]]|$) ]] \
+  || die "Unrecognized stable Caddy version: $caddy_version"
+dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.10.0 \
+  || die "Caddy >= 2.10.0 is required for hybrid TLS key agreement."
 
 log "Creating service account"
 if ! id "$APP_USER" >/dev/null 2>&1; then
@@ -247,6 +254,9 @@ curl -fsS -H 'Accept: text/html' "http://${LISTEN_ADDR}/" >/dev/null \
 log "Installing Caddy reverse proxy"
 cat > "$CADDY_FILE" <<EOF
 ${DOMAIN} {
+    # Keep upstream TLS defaults: hybrid key agreement when supported,
+    # classical compatibility for public persistent identifier clients.
+    # Requires Caddy >= 2.10; do not pin a static curve list here.
     encode zstd gzip
     reverse_proxy ${LISTEN_ADDR}
 }
