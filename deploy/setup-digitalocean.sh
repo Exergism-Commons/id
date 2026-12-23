@@ -148,11 +148,11 @@ apt-get install -y caddy
 caddy_version="$(caddy version)"
 printf '%s\n' "$caddy_version"
 # Caddy 2.10 introduced X25519MLKEM768 in its default TLS policy.
-# Require a stable supported build; keep future upstream defaults enabled.
+# Require the reviewed security-patched stable build or newer.
 [[ "$caddy_version" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)([[:space:]]|$) ]] \
   || die "Unrecognized stable Caddy version: $caddy_version"
-dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.10.0 \
-  || die "Caddy >= 2.10.0 is required for hybrid TLS key agreement."
+dpkg --compare-versions "${BASH_REMATCH[1]}" ge 2.11.9 \
+  || die "Caddy >= 2.11.9 is required for the reviewed security-patched TLS profile."
 
 log "Creating service account"
 if ! id "$APP_USER" >/dev/null 2>&1; then
@@ -256,7 +256,7 @@ cat > "$CADDY_FILE" <<EOF
 ${DOMAIN} {
     # Keep upstream TLS defaults: hybrid key agreement when supported,
     # classical compatibility for public persistent identifier clients.
-    # Requires Caddy >= 2.10; do not pin a static curve list here.
+    # Hybrid negotiation requires Caddy >= 2.10; use a patched stable build.
     encode zstd gzip
     reverse_proxy ${LISTEN_ADDR}
 }

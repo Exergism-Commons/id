@@ -45,7 +45,7 @@ No Go toolchain, local compilation or build-time swap is required on the Droplet
 
 ## Public TLS policy (ADR-PQC-01)
 
-Caddy terminates public TLS; the resolver remains HTTP on loopback. Fresh provisioning requires a stable Caddy 2.10.0 or later from the official package source. Upstream default TLS negotiation is intentional: supported clients can negotiate the RFC 10024 hybrid X25519MLKEM768 group; classical clients retain access to persistent identifiers. Do not pin a static curve list or globally disable TLS compatibility. Newer upstream groups can be adopted through reviewed Caddy upgrades.
+Caddy terminates public TLS; the resolver remains HTTP on loopback. Caddy 2.10.0 introduced hybrid key agreement in the default TLS policy. Fresh provisioning requires a stable Caddy 2.11.9 or later from the official package source to include the reviewed security fixes. Upstream default TLS negotiation is intentional: supported clients can negotiate the RFC 10024 hybrid X25519MLKEM768 group; classical clients retain access to persistent identifiers. Do not pin a static curve list or globally disable TLS compatibility. Newer upstream groups can be adopted through reviewed Caddy upgrades.
 
 This policy protects only sessions that actually negotiate hybrid key agreement. It does not make classical sessions or classical certificate signatures post-quantum secure. No changes to identifier representations, runtime manifests or SHA-256 integrity are required.
 
@@ -63,7 +63,7 @@ caddy adapt --config deploy/Caddyfile --adapter caddyfile
 go test -tags pqc_integration -count=20 -v ./deploy -run TestPublicTLSHybridAndClassical
 ```
 
-The fixture checks the actual TLS 1.3 key agreement group and certificate validation using an ephemeral local certificate and Caddy configuration. It does not contact the public production service. A failed handshake is a failed test, not a reason to disable certificate validation.
+The fixture checks the actual TLS 1.3 key agreement group and certificate validation using an ephemeral local certificate and Caddy configuration. It does not contact the public production service. A failed handshake is a failed test, not a reason to disable certificate validation. CI runs all 20 repetitions against the reviewed Caddy 2.11.9 release, verifying the SHA-256 digest of the downloaded Linux binary archive before use.
 
 For local build verification, compile the unchanged resolver for Linux amd64 and arm64 with VCS stamping enabled, following the release workflow's build flags. Inspect each binary with `go version -m`. A candidate built from a modified tree must retain its base revision and `vcs.modified=true`; do not present it as a clean release artifact. Build and verify the actual reviewed commit again before publication.
 

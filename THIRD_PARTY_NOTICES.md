@@ -20,7 +20,8 @@ The Go licence requires binary redistributions to reproduce its copyright notice
 
 ### Caddy
 
-- Current stable release reviewed: **Caddy 2.11.4**.
+- Stable release reviewed at the original audit: **Caddy 2.11.4**.
+- Reviewed security update (23 December 2026): **Caddy 2.11.9**.
 - Deployment policy: installed separately from Caddy's official stable Debian/Ubuntu package repository.
 - Relationship to `idresolver`: separate process; not linked into or bundled inside the resolver binary.
 - Licence: Apache License 2.0.
