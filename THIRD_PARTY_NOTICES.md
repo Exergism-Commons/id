@@ -9,7 +9,8 @@ The `idresolver` Go code currently imports only the Go standard library plus thi
 ### Go
 
 - Build/runtime component: Go toolchain, runtime and standard library.
-- Current stable release reviewed and verified in CI: **Go 1.27.1**.
+- Stable release reviewed at the original audit: **Go 1.27.1**.
+- Reviewed toolchain update (23 December 2026): **Go 1.27.5**, including upstream security fixes.
 - Licence: BSD-style Go licence.
 - Required redistribution text: `LICENSES/Go.txt`.
 
