@@ -1,4 +1,7 @@
 id.exergism.org {
-    encode zstd gzip
-    reverse_proxy 127.0.0.1:8080
+	# Keep upstream TLS defaults: hybrid key agreement when supported,
+	# classical compatibility for public persistent identifier clients.
+	# Hybrid negotiation requires Caddy >= 2.10; use a patched stable build.
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
 }
